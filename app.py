@@ -49,15 +49,15 @@ def transcribe(path):
         words.extend({"word": w.word.strip(), "start": w.start, "end": w.end} for w in (seg.words or []))
     return segments, words
 
-HOOK = re.compile(r"^(how|why|what|stop|never|here'?s|the secret|nobody|most people|if you|you need|don't|this is)\\b", re.I)
-POWER = re.compile(r"\\b(secret|mistake|free|best|biggest|worst|never|always|million|money|easy|simple|truth|wrong|actually|changed|incredible|insane)\\b", re.I)
+HOOK = re.compile(r"^(how|why|what|stop|never|here'?s|the secret|nobody|most people|if you|you need|don't|this is)\b", re.I)
+POWER = re.compile(r"\b(secret|mistake|free|best|biggest|worst|never|always|million|money|easy|simple|truth|wrong|actually|changed|incredible|insane)\b", re.I)
 
 def score(text, seconds):
     points = 35
     points += 18 if HOOK.search(text.strip()) else 0
     points += 8 if "?" in text else 0
     points += min(15, 4 * len(POWER.findall(text)))
-    points += min(8, len(re.findall(r"\\d", text)) * 2)
+    points += min(8, len(re.findall(r"\d", text)) * 2)
     rate = len(text.split()) / max(seconds, 1)
     points += 10 if 2 <= rate <= 3.6 else (-8 if rate < 1.2 else 3)
     return max(5, min(99, int(points)))
@@ -82,7 +82,7 @@ def select_clips(segments, count, low, high, total):
         if len(chosen) >= count: break
     chosen.sort(key=lambda x: x["start"])
     for item in chosen:
-        sentence = re.split(r"(?<=[.?!])\\s", item["text"].strip())[0]
+        sentence = re.split(r"(?<=[.?!])\s", item["text"].strip())[0]
         item["title"] = sentence[:62] + ("…" if len(sentence) > 62 else "")
     return chosen
 
@@ -197,7 +197,7 @@ def health():
 @app.get("/files/{job_id}/{name}")
 def get_file(job_id: str, name: str):
     path = (DATA / job_id / name).resolve()
-    if not re.fullmatch(r"clip\\d+\\.mp4", name) or DATA.resolve() not in path.parents or not path.is_file():
+    if not re.fullmatch(r"clip\d+\\.mp4", name) or DATA.resolve() not in path.parents or not path.is_file():
         raise HTTPException(404)
     return FileResponse(path, media_type="video/mp4", filename=f"mee-{name}")
 
