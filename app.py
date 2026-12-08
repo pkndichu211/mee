@@ -12,6 +12,25 @@ DATA.mkdir(parents=True, exist_ok=True)
 MAX_UPLOAD_MB = int(os.getenv("MEE_MAX_UPLOAD_MB", "500"))
 MODEL = os.getenv("WHISPER_MODEL", "base")
 app = FastAPI(title="mee")
+ACCESS_PASSWORD = os.getenv("MEE_ACCESS_PASSWORD", "")
+
+@app.middleware("http")
+async def protect_preview(request, call_next):
+    if request.url.path == "/api/health":
+        return await call_next(request)
+    if not ACCESS_PASSWORD:
+        return Response("mee is locked until MEE_ACCESS_PASSWORD is configured.", status_code=503)
+    header = request.headers.get("authorization", "")
+    try:
+        scheme, encoded = header.split(" ", 1)
+        username, password = base64.b64decode(encoded).decode().split(":", 1)
+    except Exception:
+        scheme, username, password = "", "", ""
+    if scheme.lower() != "basic" or username != "mee" or not hmac.compare_digest(password, ACCESS_PASSWORD):
+        return Response("Authentication required", status_code=401,
+                        headers={"WWW-Authenticate": 'Basic realm="mee private preview"'})
+    return await call_next(request)
+
 JOBS = {}
 
 def run_cmd(args, cwd=None):
@@ -114,6 +133,7 @@ Format: Layer,Start,End,Style,Name,MarginL,MarginR,MarginV,Effect,Text
     path.write_text(header + "\n".join(lines) + "\n")
 
 def make_clip(source, item, output, layout, captions, words, folder):
+    source = Path(source).resolve()
     if layout == "blur":
         vf = "split[a][b];[a]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,boxblur=30:5[bg];[b]scale=1080:-2[fg];[bg][fg]overlay=(W-w)/2:(H-h)/2"
     else:
