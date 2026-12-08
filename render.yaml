@@ -1,0 +1,10 @@
+services:
+  - type: web
+    name: mee
+    runtime: docker
+    plan: starter
+    healthCheckPath: /api/health
+    disk:
+      name: mee-data
+      mountPath: /data
+      sizeGB: 10
