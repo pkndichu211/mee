@@ -1,0 +1,1 @@
+.venv/\n__pycache__/\n*.py[cod]\n.env\n.DS_Store\ndata/\n*.mp4\n*.ass\n
