@@ -2,7 +2,7 @@ services:
   - type: web
     name: mee
     runtime: docker
-    plan: starter
+    plan: standard
     healthCheckPath: /api/health
     envVars:
       - key: MEE_ACCESS_PASSWORD
