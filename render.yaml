@@ -4,6 +4,9 @@ services:
     runtime: docker
     plan: starter
     healthCheckPath: /api/health
+    envVars:
+      - key: MEE_ACCESS_PASSWORD
+        sync: false
     disk:
       name: mee-data
       mountPath: /data
