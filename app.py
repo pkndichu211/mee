@@ -111,7 +111,7 @@ Format: Layer,Start,End,Style,Name,MarginL,MarginR,MarginV,Effect,Text
         b = max(a+.1, (selected[i+3]["start"] if i+3 < len(selected) else group[-1]["end"])-start)
         words_text = " ".join(w["word"] for w in group).upper().replace("{", "").replace("}", "")
         lines.append(f"Dialogue: 0,{ass_timestamp(a)},{ass_timestamp(b)},Default,,0,0,0,,{words_text}")
-    path.write_text(header + "\\n".join(lines) + "\\n")
+    path.write_text(header + "\n".join(lines) + "\n")
 
 def make_clip(source, item, output, layout, captions, words, folder):
     if layout == "blur":
@@ -197,7 +197,7 @@ def health():
 @app.get("/files/{job_id}/{name}")
 def get_file(job_id: str, name: str):
     path = (DATA / job_id / name).resolve()
-    if not re.fullmatch(r"clip\d+\\.mp4", name) or DATA.resolve() not in path.parents or not path.is_file():
+    if not re.fullmatch(r"clip\d+\.mp4", name) or DATA.resolve() not in path.parents or not path.is_file():
         raise HTTPException(404)
     return FileResponse(path, media_type="video/mp4", filename=f"mee-{name}")
 
