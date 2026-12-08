@@ -1,0 +1,65 @@
+name: mee checks
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install FFmpeg
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - name: Install Python dependencies
+        run: pip install -r requirements.txt
+      - name: Compile Python
+        run: python -m py_compile app.py
+      - name: Test app health and password protection
+        env:
+          MEE_ACCESS_PASSWORD: ci-preview-password
+        run: |
+          python - <<'PY'
+          from fastapi.testclient import TestClient
+          import app
+          client = TestClient(app.app)
+          health = client.get("/api/health")
+          assert health.status_code == 200, health.text
+          assert health.json()["ffmpeg"] is True
+          assert client.get("/").status_code == 401
+          page = client.get("/", auth=("mee", "ci-preview-password"))
+          assert page.status_code == 200 and "mee" in page.text.lower()
+          print("health, auth gate, and homepage: OK")
+          PY
+      - name: Test MP4 clip rendering
+        env:
+          MEE_ACCESS_PASSWORD: ci-preview-password
+        run: |
+          python - <<'PY'
+          import subprocess, tempfile
+          from pathlib import Path
+          import app
+          with tempfile.TemporaryDirectory() as tmp:
+              folder = Path(tmp)
+              source = folder / "source.mp4"
+              output = folder / "clip1.mp4"
+              subprocess.run([
+                  "ffmpeg", "-y", "-v", "error", "-f", "lavfi",
+                  "-i", "testsrc=size=640x360:rate=24",
+                  "-f", "lavfi", "-i", "sine=frequency=440:duration=6",
+                  "-t", "6", "-c:v", "libx264", "-pix_fmt", "yuv420p",
+                  "-c:a", "aac", str(source)
+              ], check=True)
+              app.make_clip(source, {"start": 0.5, "end": 5.0}, output,
+                            "crop", False, [], folder)
+              assert output.exists() and output.stat().st_size > 1000
+              probe = subprocess.check_output([
+                  "ffprobe", "-v", "error", "-show_entries",
+                  "stream=width,height", "-of", "csv=s=x:p=0", str(output)
+              ], text=True).strip().splitlines()[0]
+              assert probe == "1080x1920", probe
+              print("vertical MP4 rendering: OK", probe)
+          PY
