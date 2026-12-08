@@ -1,11 +1,11 @@
 """mee: create vertical captioned clips from videos you are authorized to use."""
-import json, os, re, shutil, subprocess, threading, uuid
+import base64, hmac, json, os, re, shutil, subprocess, threading, uuid
 from pathlib import Path
 from urllib.parse import urlparse
 
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.responses import FileResponse
-from fastapi.staticfiles import StaticFiles
+from fastapi.staticfiles import StaticFiles\nfrom starlette.responses import Response
 
 DATA = Path(os.getenv("MEE_DATA_DIR", "data"))
 DATA.mkdir(parents=True, exist_ok=True)
