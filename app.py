@@ -5,7 +5,8 @@ from urllib.parse import urlparse
 
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.responses import FileResponse
-from fastapi.staticfiles import StaticFiles\nfrom starlette.responses import Response
+from fastapi.staticfiles import StaticFiles
+from starlette.responses import Response
 
 DATA = Path(os.getenv("MEE_DATA_DIR", "data"))
 DATA.mkdir(parents=True, exist_ok=True)
